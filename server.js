@@ -1,10 +1,12 @@
-const express = require('express');
-const sql = require('mssql');
-const path = require('path');
+import express, { json, urlencoded } from 'express';
+import pkg from 'mssql';
+const { connect, query, NVarChar, Decimal, Int } = pkg;
+import dotenv from 'dotenv';
+dotenv.config();
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(json());
+app.use(urlencoded({ extended: true }));
 app.use(express.static('public'));
 
 // Database configuration
@@ -22,10 +24,10 @@ const config = {
 // Initialize database and tables
 async function initializeDatabase() {
   try {
-    await sql.connect(config);
+    await connect(config);
     
     // Create Products table
-    await sql.query`
+    await query`
       IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Products' AND xtype='U')
       CREATE TABLE Products (
         ProductID INT PRIMARY KEY IDENTITY(1,1),
@@ -38,7 +40,7 @@ async function initializeDatabase() {
     `;
     
     // Create Suppliers table
-    await sql.query`
+    await query`
       IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Suppliers' AND xtype='U')
       CREATE TABLE Suppliers (
         SupplierID INT PRIMARY KEY IDENTITY(1,1),
@@ -65,12 +67,12 @@ initializeDatabase();
 app.post('/api/products', async (req, res) => {
   try {
     const { productName, category, price, stockQuantity } = req.body;
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
-      .input('productName', sql.NVarChar, productName)
-      .input('category', sql.NVarChar, category)
-      .input('price', sql.Decimal(10, 2), price)
-      .input('stockQuantity', sql.Int, stockQuantity)
+      .input('productName', NVarChar, productName)
+      .input('category', NVarChar, category)
+      .input('price', Decimal(10, 2), price)
+      .input('stockQuantity', Int, stockQuantity)
       .query('INSERT INTO Products (ProductName, Category, Price, StockQuantity) VALUES (@productName, @category, @price, @stockQuantity)');
     
     res.json({ success: true, message: 'Product added successfully' });
@@ -83,15 +85,15 @@ app.post('/api/products', async (req, res) => {
 app.post('/api/suppliers', async (req, res) => {
   try {
     const { productId, supplierName, contactPerson, phone, email, quantitySupplied, costPerUnit } = req.body;
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
-      .input('productId', sql.Int, productId)
-      .input('supplierName', sql.NVarChar, supplierName)
-      .input('contactPerson', sql.NVarChar, contactPerson)
-      .input('phone', sql.NVarChar, phone)
-      .input('email', sql.NVarChar, email)
-      .input('quantitySupplied', sql.Int, quantitySupplied)
-      .input('costPerUnit', sql.Decimal(10, 2), costPerUnit)
+      .input('productId', Int, productId)
+      .input('supplierName', NVarChar, supplierName)
+      .input('contactPerson', NVarChar, contactPerson)
+      .input('phone', NVarChar, phone)
+      .input('email', NVarChar, email)
+      .input('quantitySupplied', Int, quantitySupplied)
+      .input('costPerUnit', Decimal(10, 2), costPerUnit)
       .query('INSERT INTO Suppliers (ProductID, SupplierName, ContactPerson, Phone, Email, QuantitySupplied, CostPerUnit) VALUES (@productId, @supplierName, @contactPerson, @phone, @email, @quantitySupplied, @costPerUnit)');
     
     res.json({ success: true, message: 'Supplier added successfully' });
@@ -103,7 +105,7 @@ app.post('/api/suppliers', async (req, res) => {
 // Retrieval 1: Get all products
 app.get('/api/products/all', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request().query('SELECT * FROM Products ORDER BY CreatedDate DESC');
     res.json(result.recordset);
   } catch (err) {
@@ -114,9 +116,9 @@ app.get('/api/products/all', async (req, res) => {
 // Retrieval 2: Get products by category
 app.get('/api/products/category/:category', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
-      .input('category', sql.NVarChar, req.params.category)
+      .input('category', NVarChar, req.params.category)
       .query('SELECT * FROM Products WHERE Category = @category ORDER BY ProductName');
     res.json(result.recordset);
   } catch (err) {
@@ -127,7 +129,7 @@ app.get('/api/products/category/:category', async (req, res) => {
 // Retrieval 3: Get low stock products (quantity < 20)
 app.get('/api/products/low-stock', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
       .query('SELECT * FROM Products WHERE StockQuantity < 20 ORDER BY StockQuantity ASC');
     res.json(result.recordset);
@@ -140,10 +142,10 @@ app.get('/api/products/low-stock', async (req, res) => {
 app.get('/api/products/price-range', async (req, res) => {
   try {
     const { min, max } = req.query;
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
-      .input('minPrice', sql.Decimal(10, 2), min || 0)
-      .input('maxPrice', sql.Decimal(10, 2), max || 9999)
+      .input('minPrice', Decimal(10, 2), min || 0)
+      .input('maxPrice', Decimal(10, 2), max || 9999)
       .query('SELECT * FROM Products WHERE Price BETWEEN @minPrice AND @maxPrice ORDER BY Price');
     res.json(result.recordset);
   } catch (err) {
@@ -154,7 +156,7 @@ app.get('/api/products/price-range', async (req, res) => {
 // Retrieval 5: Get all suppliers with product details
 app.get('/api/suppliers/all', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request().query(`
       SELECT s.SupplierID, s.SupplierName, s.ContactPerson, s.Phone, s.Email, 
              s.SupplyDate, s.QuantitySupplied, s.CostPerUnit,
@@ -172,9 +174,9 @@ app.get('/api/suppliers/all', async (req, res) => {
 // Retrieval 6: Get suppliers by product
 app.get('/api/suppliers/product/:productId', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
-      .input('productId', sql.Int, req.params.productId)
+      .input('productId', Int, req.params.productId)
       .query(`
         SELECT s.SupplierID, s.SupplierName, s.ContactPerson, s.Phone, s.Email,
                s.SupplyDate, s.QuantitySupplied, s.CostPerUnit,
@@ -193,7 +195,7 @@ app.get('/api/suppliers/product/:productId', async (req, res) => {
 // Get all categories (for dropdown)
 app.get('/api/categories', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
       .query('SELECT DISTINCT Category FROM Products ORDER BY Category');
     res.json(result.recordset);
@@ -205,7 +207,7 @@ app.get('/api/categories', async (req, res) => {
 // Get products for dropdown (ID and Name)
 app.get('/api/products/list', async (req, res) => {
   try {
-    const pool = await sql.connect(config);
+    const pool = await connect(config);
     const result = await pool.request()
       .query('SELECT ProductID, ProductName, Category FROM Products ORDER BY ProductName');
     res.json(result.recordset);
