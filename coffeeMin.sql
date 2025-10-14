@@ -1,1 +1,7 @@
-CREATE DATABASE coffeeMin;
+USE master;
+ALTER DATABASE coffeeMin SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+DROP DATABASE coffeeMin;
+
+
+
+create DATABASE coffeeMin;
