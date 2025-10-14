@@ -14,18 +14,18 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="flex justify-center mb-8 gap-2">
+      <div class="flex justify-center mb-8 gap-4">
         <button
           onclick="showTab('insert')"
           id="insertTab"
-          class="px-8 py-3 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 shadow-lg transition-all"
+          class="px-10 py-3 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 shadow-lg transition-all transform hover:scale-105"
         >
           📝 Add Data
         </button>
         <button
           onclick="showTab('retrieve')"
           id="retrieveTab"
-          class="px-8 py-3 bg-white text-amber-900 rounded-xl font-semibold hover:bg-amber-50 shadow-lg transition-all"
+          class="px-10 py-3 bg-white text-amber-900 rounded-xl font-semibold hover:bg-amber-50 shadow-lg transition-all transform hover:scale-105"
         >
           📊 View Reports
         </button>
@@ -134,11 +134,11 @@
           <div class="bg-white rounded-2xl shadow-xl p-6">
             <div class="flex items-center gap-3 mb-4">
               <div
-                class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center text-xl"
+                class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-2xl"
               >
                 🏢
               </div>
-              <h3 class="text-xl font-bold text-gray-800">Add Supplier</h3>
+              <h3 class="text-2xl font-bold text-gray-800">Add Supplier</h3>
             </div>
             <form id="supplierForm" class="space-y-4">
               <input
@@ -176,7 +176,7 @@
               />
               <button
                 type="submit"
-                class="w-full bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 shadow-md transition"
+                class="w-full bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 shadow-lg transition-all transform hover:scale-105"
               >
                 Add Supplier
               </button>
@@ -187,11 +187,11 @@
           <div class="bg-white rounded-2xl shadow-xl p-6">
             <div class="flex items-center gap-3 mb-4">
               <div
-                class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center text-xl"
+                class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-2xl"
               >
                 🛒
               </div>
-              <h3 class="text-xl font-bold text-gray-800">Record Order</h3>
+              <h3 class="text-2xl font-bold text-gray-800">Record Order</h3>
             </div>
             <form id="orderForm" class="space-y-4">
               <div class="relative">
@@ -233,7 +233,7 @@
               />
               <button
                 type="submit"
-                class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 shadow-md transition"
+                class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 shadow-lg transition-all transform hover:scale-105"
               >
                 Record Order
               </button>
@@ -244,11 +244,11 @@
           <div class="bg-white rounded-2xl shadow-xl p-6">
             <div class="flex items-center gap-3 mb-4">
               <div
-                class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-xl"
+                class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-2xl"
               >
                 🔗
               </div>
-              <h3 class="text-xl font-bold text-gray-800">
+              <h3 class="text-2xl font-bold text-gray-800">
                 Link Product-Supplier
               </h3>
             </div>
@@ -293,7 +293,7 @@
               </div>
               <button
                 type="submit"
-                class="w-full bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 shadow-md transition"
+                class="w-full bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 shadow-lg transition-all transform hover:scale-105"
               >
                 Link Supplier
               </button>
@@ -304,11 +304,11 @@
           <div class="bg-white rounded-2xl shadow-xl p-6">
             <div class="flex items-center gap-3 mb-4">
               <div
-                class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center text-xl"
+                class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center text-2xl"
               >
                 📦
               </div>
-              <h3 class="text-xl font-bold text-gray-800">
+              <h3 class="text-2xl font-bold text-gray-800">
                 Inventory Adjustment
               </h3>
             </div>
@@ -361,7 +361,7 @@
               />
               <button
                 type="submit"
-                class="w-full bg-orange-600 text-white py-3 rounded-xl font-semibold hover:bg-orange-700 shadow-md transition"
+                class="w-full bg-orange-600 text-white py-3 rounded-xl font-semibold hover:bg-orange-700 shadow-lg transition-all transform hover:scale-105"
               >
                 Record Adjustment
               </button>
@@ -376,7 +376,7 @@
         <div class="bg-white rounded-2xl shadow-xl p-6">
           <div class="flex items-center gap-3 mb-4">
             <div
-              class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-xl"
+              class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-2xl"
             >
               🔍
             </div>
@@ -415,40 +415,40 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-              <p class="text-indigo-200 text-sm mb-2">Compare Products</p>
+              <p class="text-indigo-200 text-sm mb-3 font-medium">Compare Products</p>
               <div class="flex gap-2">
                 <select
                   id="compareProduct1"
-                  class="flex-1 px-3 py-2 rounded-lg text-gray-800 text-sm"
+                  class="flex-1 px-3 py-2 rounded-xl text-gray-800 text-sm font-medium focus:ring-2 focus:ring-white"
                 >
                   <option value="">Product 1</option>
                 </select>
                 <select
                   id="compareProduct2"
-                  class="flex-1 px-3 py-2 rounded-lg text-gray-800 text-sm"
+                  class="flex-1 px-3 py-2 rounded-xl text-gray-800 text-sm font-medium focus:ring-2 focus:ring-white"
                 >
                   <option value="">Product 2</option>
                 </select>
                 <button
                   onclick="compareProducts()"
-                  class="bg-yellow-400 text-gray-900 px-4 py-2 rounded-lg font-semibold hover:bg-yellow-300 transition"
+                  class="bg-yellow-400 text-gray-900 px-4 py-2 rounded-xl font-semibold hover:bg-yellow-300 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
                 >
                   Compare
                 </button>
               </div>
             </div>
             <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-              <p class="text-indigo-200 text-sm mb-2">Product Details</p>
+              <p class="text-indigo-200 text-sm mb-3 font-medium">Product Details</p>
               <div class="flex gap-2">
                 <select
                   id="detailProduct"
-                  class="flex-1 px-3 py-2 rounded-lg text-gray-800 text-sm"
+                  class="flex-1 px-3 py-2 rounded-xl text-gray-800 text-sm font-medium focus:ring-2 focus:ring-white"
                 >
                   <option value="">Select Product</option>
                 </select>
                 <button
                   onclick="getProductReport()"
-                  class="bg-green-400 text-gray-900 px-4 py-2 rounded-lg font-semibold hover:bg-green-300 transition"
+                  class="bg-green-400 text-gray-900 px-4 py-2 rounded-xl font-semibold hover:bg-green-300 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
                 >
                   View
                 </button>
@@ -461,37 +461,41 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <!-- Products Filter -->
           <div class="bg-white rounded-2xl shadow-xl p-6">
-            <div class="flex items-center gap-2 mb-4">
-              <span class="text-2xl">📦</span>
-              <h3 class="text-xl font-bold text-gray-800">Products</h3>
+            <div class="flex items-center gap-3 mb-4">
+              <div
+                class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-2xl"
+              >
+                📦
+              </div>
+              <h3 class="text-2xl font-bold text-gray-800">Products</h3>
             </div>
             <div class="space-y-3">
               <button
                 onclick="getAllProducts()"
-                class="w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 transition border-2 border-transparent hover:border-blue-200"
+                class="w-full text-left px-4 py-3 rounded-xl font-semibold text-gray-700 hover:bg-blue-50 transition-all border-2 border-transparent hover:border-blue-300 hover:shadow-md"
               >
-                <span class="font-semibold text-gray-700">All Products</span>
+                All Products
               </button>
               <div>
                 <select
                   id="categoryFilter"
                   onchange="getByCategory()"
-                  class="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:ring-2 focus:ring-blue-500 transition"
+                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:ring-2 focus:ring-blue-500 transition font-medium"
                 >
                   <option value="">By Category</option>
                 </select>
               </div>
               <button
                 onclick="getLowStock()"
-                class="w-full text-left px-4 py-3 rounded-lg hover:bg-red-50 transition border-2 border-transparent hover:border-red-200"
+                class="w-full text-left px-4 py-3 rounded-xl font-semibold text-red-600 hover:bg-red-50 transition-all border-2 border-transparent hover:border-red-300 hover:shadow-md"
               >
-                <span class="font-semibold text-red-600">⚠️ Low Stock</span>
+                ⚠️ Low Stock
               </button>
-              <div class="border-2 border-orange-200 rounded-lg p-3 bg-orange-50">
-                <p class="text-xs font-semibold text-gray-700 mb-2">⏰ Expiring Products</p>
+              <div class="border-2 border-orange-200 rounded-xl p-3 bg-orange-50">
+                <p class="text-sm font-semibold text-gray-700 mb-2">⏰ Expiring Products</p>
                 <select
                   id="expiryFilter"
-                  class="w-full px-3 py-2 text-sm rounded-lg border-2 border-gray-200 mb-2"
+                  class="w-full px-3 py-2 text-sm rounded-xl border-2 border-gray-200 mb-2 font-medium focus:ring-2 focus:ring-orange-500"
                 >
                   <option value="3">Next 3 days</option>
                   <option value="7">Next 7 days</option>
@@ -502,34 +506,34 @@
                 <input
                   type="date"
                   id="customExpiryDate"
-                  class="w-full px-3 py-2 text-sm rounded-lg border-2 border-gray-200 mb-2 hidden"
+                  class="w-full px-3 py-2 text-sm rounded-xl border-2 border-gray-200 mb-2 hidden font-medium"
                 />
                 <button
                   onclick="getExpiringProducts()"
-                  class="w-full bg-orange-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-orange-700 transition"
+                  class="w-full bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold hover:bg-orange-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
                 >
                   Check Expiry
                 </button>
               </div>
               <div class="pt-2">
-                <p class="text-xs text-gray-500 mb-2">Price Range</p>
+                <p class="text-sm font-semibold text-gray-600 mb-2">💰 Price Range</p>
                 <div class="flex gap-2">
                   <input
                     type="number"
                     id="minPrice"
                     placeholder="Min"
-                    class="w-1/2 px-3 py-2 text-sm rounded-lg border-2 border-gray-200"
+                    class="w-1/2 px-3 py-2 text-sm rounded-xl border-2 border-gray-200 font-medium focus:ring-2 focus:ring-indigo-500"
                   />
                   <input
                     type="number"
                     id="maxPrice"
                     placeholder="Max"
-                    class="w-1/2 px-3 py-2 text-sm rounded-lg border-2 border-gray-200"
+                    class="w-1/2 px-3 py-2 text-sm rounded-xl border-2 border-gray-200 font-medium focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <button
                   onclick="getByPriceRange()"
-                  class="w-full mt-2 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700 transition"
+                  class="w-full mt-2 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
                 >
                   Apply
                 </button>
@@ -537,40 +541,122 @@
             </div>
           </div>
 
+          <!-- Advanced Filters -->
+          <div class="bg-white rounded-2xl shadow-xl p-6">
+            <div class="flex items-center gap-3 mb-4">
+              <div
+                class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-2xl"
+              >
+                🔧
+              </div>
+              <h3 class="text-2xl font-bold text-gray-800">Advanced Filters</h3>
+            </div>
+            <div class="space-y-3">
+              <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-4 border-2 border-purple-200">
+                <p class="text-sm font-semibold text-gray-700 mb-3">Combine Multiple Filters</p>
+                
+                <select
+                  id="advancedCategory"
+                  class="w-full px-3 py-2 text-sm rounded-xl border-2 border-gray-200 mb-2 font-medium focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">All Categories</option>
+                </select>
+                
+                <div class="flex gap-2 mb-2">
+                  <input
+                    type="number"
+                    id="advancedMinPrice"
+                    placeholder="Min $"
+                    class="w-1/2 px-3 py-2 text-sm rounded-xl border-2 border-gray-200 font-medium focus:ring-2 focus:ring-purple-500"
+                  />
+                  <input
+                    type="number"
+                    id="advancedMaxPrice"
+                    placeholder="Max $"
+                    class="w-1/2 px-3 py-2 text-sm rounded-xl border-2 border-gray-200 font-medium focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                
+                <select
+                  id="advancedStockLevel"
+                  class="w-full px-3 py-2 text-sm rounded-xl border-2 border-gray-200 mb-2 font-medium focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">All Stock Levels</option>
+                  <option value="low">Low Stock Only</option>
+                  <option value="normal">Normal Stock</option>
+                  <option value="high">High Stock (>50)</option>
+                </select>
+                
+                <div class="flex items-center gap-2 mb-3">
+                  <input
+                    type="checkbox"
+                    id="advancedExpiring"
+                    class="w-4 h-4 text-purple-600 rounded focus:ring-2 focus:ring-purple-500"
+                  />
+                  <label for="advancedExpiring" class="text-sm text-gray-700 font-medium">Expiring within 30 days</label>
+                </div>
+                
+                <button
+                  onclick="applyAdvancedFilters()"
+                  class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2 rounded-xl text-sm font-semibold hover:from-purple-700 hover:to-pink-700 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+                >
+                  🔍 Apply Filters
+                </button>
+                
+                <button
+                  onclick="clearAdvancedFilters()"
+                  class="w-full mt-2 bg-gray-100 text-gray-700 py-2 rounded-xl text-xs font-semibold hover:bg-gray-200 transition-all"
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Orders & Activity Filter -->
           <div class="bg-white rounded-2xl shadow-xl p-6">
-            <div class="flex items-center gap-2 mb-4">
-              <span class="text-2xl">📋</span>
-              <h3 class="text-xl font-bold text-gray-800">Orders</h3>
+            <div class="flex items-center gap-3 mb-4">
+              <div
+                class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-2xl"
+              >
+                📋
+              </div>
+              <h3 class="text-2xl font-bold text-gray-800">Orders</h3>
             </div>
             <div class="space-y-3">
               <button
                 onclick="getAllOrders()"
-                class="w-full text-left px-4 py-3 rounded-lg hover:bg-green-50 transition border-2 border-transparent hover:border-green-200"
+                class="w-full text-left px-4 py-3 rounded-xl font-semibold text-gray-700 hover:bg-green-50 transition-all border-2 border-transparent hover:border-green-300 hover:shadow-md"
               >
-                <span class="font-semibold text-gray-700">All Orders</span>
+                All Orders
               </button>
               <button
                 onclick="getAllAdjustments()"
-                class="w-full text-left px-4 py-3 rounded-lg hover:bg-purple-50 transition border-2 border-transparent hover:border-purple-200"
+                class="w-full text-left px-4 py-3 rounded-xl font-semibold text-gray-700 hover:bg-purple-50 transition-all border-2 border-transparent hover:border-purple-300 hover:shadow-md"
               >
-                <span class="font-semibold text-gray-700">Adjustments</span>
+                Adjustments
               </button>
             </div>
           </div>
+        </div>
 
-          <!-- Suppliers Filter -->
+        <!-- Suppliers Section moved here -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white rounded-2xl shadow-xl p-6">
-            <div class="flex items-center gap-2 mb-4">
-              <span class="text-2xl">🏢</span>
-              <h3 class="text-xl font-bold text-gray-800">Suppliers</h3>
+            <div class="flex items-center gap-3 mb-4">
+              <div
+                class="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center text-2xl"
+              >
+                🏢
+              </div>
+              <h3 class="text-2xl font-bold text-gray-800">Suppliers</h3>
             </div>
             <div class="space-y-3">
               <button
                 onclick="getAllSuppliers()"
-                class="w-full text-left px-4 py-3 rounded-lg hover:bg-teal-50 transition border-2 border-transparent hover:border-teal-200"
+                class="w-full text-left px-4 py-3 rounded-xl font-semibold text-gray-700 hover:bg-teal-50 transition-all border-2 border-transparent hover:border-teal-300 hover:shadow-md"
               >
-                <span class="font-semibold text-gray-700">All Suppliers</span>
+                All Suppliers
               </button>
             </div>
           </div>
@@ -580,17 +666,17 @@
         <div class="bg-white rounded-2xl shadow-xl p-8">
           <div class="flex items-center justify-between mb-6">
             <h2 class="text-2xl font-bold text-gray-800">📊 Results</h2>
-            <div class="flex gap-2">
+            <div class="flex gap-3">
               <button
                 id="toggleViewBtn"
                 onclick="toggleView()"
-                class="bg-indigo-100 text-indigo-700 px-4 py-2 rounded-lg font-semibold hover:bg-indigo-200 transition"
+                class="bg-indigo-100 text-indigo-700 px-5 py-2 rounded-xl font-semibold hover:bg-indigo-200 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
               >
                 📋 Table View
               </button>
               <button
                 onclick="printReport()"
-                class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-200 transition"
+                class="bg-gray-100 text-gray-700 px-5 py-2 rounded-xl font-semibold hover:bg-gray-200 transition-all shadow-md hover:shadow-lg transform hover:scale-105"
               >
                 🖨️ Print
               </button>

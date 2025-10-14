@@ -260,16 +260,22 @@ async function loadFilters() {
     categories.forEach((c) => {
       categoryFilter.innerHTML += `<option value="${c.Category}">${c.Category}</option>`;
     });
+    
+    // Also populate advanced filter category dropdown
+    const advancedCategory = document.getElementById("advancedCategory");
+    if (advancedCategory) {
+      advancedCategory.innerHTML = '<option value="">All Categories</option>';
+      categories.forEach((c) => {
+        advancedCategory.innerHTML += `<option value="${c.Category}">${c.Category}</option>`;
+      });
+    }
 
     const selects = ["compareProduct1", "compareProduct2", "detailProduct"];
     selects.forEach((id) => {
       const select = document.getElementById(id);
-      select.innerHTML =
-        id === "detailProduct"
-          ? '<option value="">Select Product</option>'
-          : '<option value="">Select</option>';
+      select.innerHTML = '<option value="">Select Product</option>';
       products.forEach((p) => {
-        select.innerHTML += `<option value="${p.ProductID}">${p.ProductName}</option>`;
+        select.innerHTML += `<option value="${p.ProductID}">${p.ProductName} (${p.SKU})</option>`;
       });
     });
   } catch (error) {
@@ -522,6 +528,54 @@ async function compareProducts() {
   } catch (error) {
     alert("Error comparing products");
   }
+}
+
+// Advanced filter functions
+async function applyAdvancedFilters() {
+  const category = document.getElementById("advancedCategory").value;
+  const minPrice = document.getElementById("advancedMinPrice").value;
+  const maxPrice = document.getElementById("advancedMaxPrice").value;
+  const stockLevel = document.getElementById("advancedStockLevel").value;
+  const expiring = document.getElementById("advancedExpiring").checked;
+  
+  // Build query parameters
+  const params = new URLSearchParams();
+  if (category) params.append('category', category);
+  if (minPrice) params.append('minPrice', minPrice);
+  if (maxPrice) params.append('maxPrice', maxPrice);
+  if (stockLevel) params.append('stockLevel', stockLevel);
+  if (expiring) params.append('expiring', 'true');
+  
+  // Build title
+  let titleParts = [];
+  if (category) titleParts.push(category);
+  if (minPrice || maxPrice) {
+    const priceRange = `$${minPrice || '0'} - $${maxPrice || '∞'}`;
+    titleParts.push(priceRange);
+  }
+  if (stockLevel) {
+    const stockLabels = { low: 'Low Stock', normal: 'Normal Stock', high: 'High Stock' };
+    titleParts.push(stockLabels[stockLevel]);
+  }
+  if (expiring) titleParts.push('Expiring Soon');
+  
+  const title = titleParts.length > 0 ? `🔍 ${titleParts.join(' • ')}` : '🔍 All Products';
+  
+  try {
+    const response = await fetch(`/api/products/advanced?${params.toString()}`);
+    const data = await response.json();
+    displayProducts(data, title);
+  } catch (error) {
+    alert("Error applying filters");
+  }
+}
+
+function clearAdvancedFilters() {
+  document.getElementById("advancedCategory").value = "";
+  document.getElementById("advancedMinPrice").value = "";
+  document.getElementById("advancedMaxPrice").value = "";
+  document.getElementById("advancedStockLevel").value = "";
+  document.getElementById("advancedExpiring").checked = false;
 }
 
 // Display functions

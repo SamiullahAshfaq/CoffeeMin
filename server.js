@@ -482,6 +482,54 @@ app.get('/api/products/expiring', async (req, res) => {
   }
 });
 
+// Advanced combined filters
+app.get('/api/products/advanced', async (req, res) => {
+  try {
+    const { category, minPrice, maxPrice, stockLevel, expiring } = req.query;
+    
+    const pool = await sql.connect(config);
+    let conditions = ['1=1']; // Always true base condition
+    const request = pool.request();
+    
+    // Category filter
+    if (category) {
+      conditions.push('Category = @category');
+      request.input('category', sql.NVarChar, category);
+    }
+    
+    // Price range filter
+    if (minPrice) {
+      conditions.push('Price >= @minPrice');
+      request.input('minPrice', sql.Decimal(10, 2), parseFloat(minPrice));
+    }
+    if (maxPrice) {
+      conditions.push('Price <= @maxPrice');
+      request.input('maxPrice', sql.Decimal(10, 2), parseFloat(maxPrice));
+    }
+    
+    // Stock level filter
+    if (stockLevel === 'low') {
+      conditions.push('StockQuantity <= ReorderLevel');
+    } else if (stockLevel === 'normal') {
+      conditions.push('StockQuantity > ReorderLevel AND StockQuantity <= 50');
+    } else if (stockLevel === 'high') {
+      conditions.push('StockQuantity > 50');
+    }
+    
+    // Expiring filter
+    if (expiring === 'true') {
+      conditions.push('ExpiryDate IS NOT NULL AND ExpiryDate <= DATEADD(day, 30, GETDATE()) AND ExpiryDate >= GETDATE()');
+    }
+    
+    const query = `SELECT * FROM Products WHERE ${conditions.join(' AND ')} ORDER BY ProductName`;
+    const result = await request.query(query);
+    
+    res.json(result.recordset);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Get all suppliers with their products
 app.get('/api/suppliers/all', async (req, res) => {
   try {
