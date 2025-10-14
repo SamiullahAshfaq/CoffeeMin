@@ -201,6 +201,8 @@ app.post('/api/adjustments', async (req, res) => {
   try {
     const { productId, adjustmentType, quantity, reason, adjustedBy } = req.body;
     const pool = await sql.connect(config);
+    
+    // Record the adjustment
     await pool.request()
       .input('productId', sql.Int, productId)
       .input('adjustmentType', sql.NVarChar, adjustmentType)
@@ -209,7 +211,17 @@ app.post('/api/adjustments', async (req, res) => {
       .input('adjustedBy', sql.NVarChar, adjustedBy)
       .query('INSERT INTO InventoryAdjustments (ProductID, AdjustmentType, Quantity, Reason, AdjustedBy) VALUES (@productId, @adjustmentType, @quantity, @reason, @adjustedBy)');
     
-    res.json({ success: true, message: 'Adjustment recorded successfully' });
+    // Update stock based on adjustment type
+    // Negative adjustments: Damaged, Expired, Lost
+    // Positive adjustments: Return, Recount (if adding back)
+    const stockChange = ['Damaged', 'Expired', 'Lost'].includes(adjustmentType) ? -quantity : quantity;
+    
+    await pool.request()
+      .input('productId', sql.Int, productId)
+      .input('stockChange', sql.Int, stockChange)
+      .query('UPDATE Products SET StockQuantity = StockQuantity + @stockChange WHERE ProductID = @productId');
+    
+    res.json({ success: true, message: 'Adjustment recorded and stock updated successfully' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -220,6 +232,8 @@ app.post('/api/orders', async (req, res) => {
   try {
     const { productId, quantity, totalAmount, customerName, orderStatus } = req.body;
     const pool = await sql.connect(config);
+    
+    // Record the order
     await pool.request()
       .input('productId', sql.Int, productId)
       .input('quantity', sql.Int, quantity)
@@ -228,7 +242,13 @@ app.post('/api/orders', async (req, res) => {
       .input('orderStatus', sql.NVarChar, orderStatus || 'Completed')
       .query('INSERT INTO Orders (ProductID, Quantity, TotalAmount, CustomerName, OrderStatus) VALUES (@productId, @quantity, @totalAmount, @customerName, @orderStatus)');
     
-    res.json({ success: true, message: 'Order recorded successfully' });
+    // Reduce stock when order is placed
+    await pool.request()
+      .input('productId', sql.Int, productId)
+      .input('quantity', sql.Int, quantity)
+      .query('UPDATE Products SET StockQuantity = StockQuantity - @quantity WHERE ProductID = @productId');
+    
+    res.json({ success: true, message: 'Order recorded and stock updated successfully' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -242,7 +262,7 @@ app.get('/api/products/autocomplete/:query', async (req, res) => {
     const pool = await sql.connect(config);
     const result = await pool.request()
       .input('query', sql.NVarChar, `%${req.params.query}%`)
-      .query('SELECT TOP 10 ProductID, ProductName, SKU, Category FROM Products WHERE ProductName LIKE @query OR SKU LIKE @query ORDER BY ProductName');
+      .query('SELECT TOP 10 ProductID, ProductName, SKU, Category, Price FROM Products WHERE ProductName LIKE @query OR SKU LIKE @query ORDER BY ProductName');
     res.json(result.recordset);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -427,25 +447,55 @@ app.get('/api/products/price-range', async (req, res) => {
   }
 });
 
-// Get expiring products
+// Get expiring products with optional days parameter
 app.get('/api/products/expiring', async (req, res) => {
   try {
+    const days = req.query.days || 30; // Default to 30 days
+    const specificDate = req.query.date; // Optional specific date
+    
     const pool = await sql.connect(config);
-    const result = await pool.request()
-      .query(`SELECT * FROM Products WHERE ExpiryDate IS NOT NULL 
-              AND ExpiryDate <= DATEADD(day, 30, GETDATE()) 
-              ORDER BY ExpiryDate ASC`);
+    let query;
+    
+    if (specificDate) {
+      query = `SELECT * FROM Products WHERE ExpiryDate IS NOT NULL 
+               AND CONVERT(date, ExpiryDate) <= @specificDate 
+               AND CONVERT(date, ExpiryDate) >= CONVERT(date, GETDATE())
+               ORDER BY ExpiryDate ASC`;
+    } else {
+      query = `SELECT * FROM Products WHERE ExpiryDate IS NOT NULL 
+               AND ExpiryDate <= DATEADD(day, @days, GETDATE()) 
+               AND ExpiryDate >= GETDATE()
+               ORDER BY ExpiryDate ASC`;
+    }
+    
+    const request = pool.request();
+    if (specificDate) {
+      request.input('specificDate', sql.Date, specificDate);
+    } else {
+      request.input('days', sql.Int, days);
+    }
+    
+    const result = await request.query(query);
     res.json(result.recordset);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Get all suppliers
+// Get all suppliers with their products
 app.get('/api/suppliers/all', async (req, res) => {
   try {
     const pool = await sql.connect(config);
-    const result = await pool.request().query('SELECT * FROM Suppliers ORDER BY SupplierName');
+    const result = await pool.request().query(`
+      SELECT s.*, 
+        STRING_AGG(p.ProductName, ', ') as ProductsSupplied,
+        COUNT(DISTINCT ps.ProductID) as ProductCount
+      FROM Suppliers s
+      LEFT JOIN ProductSuppliers ps ON s.SupplierID = ps.SupplierID
+      LEFT JOIN Products p ON ps.ProductID = p.ProductID
+      GROUP BY s.SupplierID, s.SupplierName, s.ContactPerson, s.Phone, s.Email, s.Address, s.City, s.CreatedDate
+      ORDER BY s.SupplierName
+    `);
     res.json(result.recordset);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -500,8 +550,25 @@ app.get('/api/products/list', async (req, res) => {
   try {
     const pool = await sql.connect(config);
     const result = await pool.request()
-      .query('SELECT ProductID, ProductName, SKU, Category FROM Products ORDER BY ProductName');
+      .query('SELECT ProductID, ProductName, SKU, Category, Price FROM Products ORDER BY ProductName');
     res.json(result.recordset);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get product price by ID
+app.get('/api/products/price/:productId', async (req, res) => {
+  try {
+    const pool = await sql.connect(config);
+    const result = await pool.request()
+      .input('productId', sql.Int, req.params.productId)
+      .query('SELECT Price FROM Products WHERE ProductID = @productId');
+    if (result.recordset.length > 0) {
+      res.json({ price: result.recordset[0].Price });
+    } else {
+      res.status(404).json({ error: 'Product not found' });
+    }
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

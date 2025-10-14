@@ -1,4 +1,7 @@
 let autocompleteTimeout;
+let currentViewMode = 'card'; // 'card' or 'table'
+let currentDisplayData = null;
+let currentDisplayType = null;
 
 // Tab switching
 function showTab(tab) {
@@ -50,8 +53,143 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 300);
     });
   }
+  
+  // Setup autocomplete for order product search
+  setupProductAutocomplete('orderProductSearch', 'orderProductResults', 'orderProductId', (productId, productName, price) => {
+    // Auto-calculate amount when product is selected
+    const quantity = document.getElementById("orderQuantity").value;
+    if (quantity) {
+      document.getElementById("orderAmount").value = (price * quantity).toFixed(2);
+    }
+  });
+  
+  // Setup autocomplete for link product search
+  setupProductAutocomplete('linkProductSearch', 'linkProductResults', 'linkProductId');
+  
+  // Setup autocomplete for adjustment product search
+  setupProductAutocomplete('adjustProductSearch', 'adjustProductResults', 'adjustProductId');
+  
+  // Expiry filter change listener
+  const expiryFilter = document.getElementById("expiryFilter");
+  if (expiryFilter) {
+    expiryFilter.addEventListener("change", (e) => {
+      const customDateInput = document.getElementById("customExpiryDate");
+      if (e.target.value === "custom") {
+        customDateInput.classList.remove("hidden");
+      } else {
+        customDateInput.classList.add("hidden");
+      }
+    });
+  }
+  
+  // Auto-calculate order amount
+  const orderProductId = document.getElementById("orderProductId");
+  const orderQuantity = document.getElementById("orderQuantity");
+  const orderAmount = document.getElementById("orderAmount");
+  
+  if (orderProductId && orderQuantity && orderAmount) {
+    const calculateAmount = async () => {
+      const productId = orderProductId.value;
+      const quantity = orderQuantity.value;
+      
+      if (productId && quantity) {
+        try {
+          const response = await fetch(`/api/products/price/${productId}`);
+          const data = await response.json();
+          const totalAmount = (data.price * quantity).toFixed(2);
+          orderAmount.value = totalAmount;
+        } catch (error) {
+          console.error("Error calculating amount:", error);
+        }
+      }
+    };
+    
+    orderQuantity.addEventListener("input", calculateAmount);
+  }
+  
   loadDropdowns();
 });
+
+// Setup product autocomplete for a specific input field
+function setupProductAutocomplete(inputId, resultsId, hiddenFieldId, onSelectCallback) {
+  const input = document.getElementById(inputId);
+  const resultsContainer = document.getElementById(resultsId);
+  const hiddenField = document.getElementById(hiddenFieldId);
+  
+  if (!input || !resultsContainer || !hiddenField) return;
+  
+  let timeout;
+  
+  input.addEventListener("input", (e) => {
+    clearTimeout(timeout);
+    const query = e.target.value.trim();
+    
+    if (query.length < 2) {
+      resultsContainer.classList.add("hidden");
+      hiddenField.value = "";
+      return;
+    }
+    
+    timeout = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/products/autocomplete/${query}`);
+        const products = await response.json();
+        displayProductAutocomplete(products, resultsContainer, input, hiddenField, onSelectCallback);
+      } catch (error) {
+        console.error("Autocomplete error:", error);
+      }
+    }, 300);
+  });
+  
+  // Close dropdown when clicking outside
+  document.addEventListener("click", (e) => {
+    if (!input.contains(e.target) && !resultsContainer.contains(e.target)) {
+      resultsContainer.classList.add("hidden");
+    }
+  });
+}
+
+// Display autocomplete results for product search
+function displayProductAutocomplete(products, container, inputField, hiddenField, onSelectCallback) {
+  if (products.length === 0) {
+    container.classList.add("hidden");
+    return;
+  }
+  
+  let html = "";
+  products.forEach((p) => {
+    html += `
+      <div class="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 transition autocomplete-item" 
+           data-id="${p.ProductID}" 
+           data-name="${p.ProductName}"
+           data-price="${p.Price || 0}">
+        <p class="font-semibold text-gray-800">${p.ProductName}</p>
+        <p class="text-xs text-gray-500">${p.SKU} • ${p.Category}</p>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+  container.classList.remove("hidden");
+  
+  // Add click handlers to items
+  container.querySelectorAll('.autocomplete-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const productId = item.getAttribute('data-id');
+      const productName = item.getAttribute('data-name');
+      const price = parseFloat(item.getAttribute('data-price'));
+      
+      inputField.value = productName;
+      hiddenField.value = productId;
+      container.classList.add("hidden");
+      
+      // Call the callback if provided
+      if (onSelectCallback) {
+        onSelectCallback(productId, productName, price);
+      }
+    });
+  });
+}
 
 function displayAutocomplete(products) {
   const container = document.getElementById("autocompleteResults");
@@ -94,25 +232,7 @@ async function loadDropdowns() {
       fetch("/api/suppliers/list").then((r) => r.json()),
     ]);
 
-    // Order form dropdown
-    const orderSelect = document.getElementById("orderProductId");
-    if (orderSelect) {
-      orderSelect.innerHTML = '<option value="">Select Product *</option>';
-      products.forEach((p) => {
-        orderSelect.innerHTML += `<option value="${p.ProductID}">${p.ProductName} (${p.SKU})</option>`;
-      });
-    }
-
-    // Link Product-Supplier form dropdowns
-    const linkProductSelect = document.getElementById("linkProductId");
-    if (linkProductSelect) {
-      linkProductSelect.innerHTML =
-        '<option value="">Select Product *</option>';
-      products.forEach((p) => {
-        linkProductSelect.innerHTML += `<option value="${p.ProductID}">${p.ProductName} (${p.SKU})</option>`;
-      });
-    }
-
+    // Link Product-Supplier form - only suppliers dropdown needed now
     const linkSupplierSelect = document.getElementById("linkSupplierId");
     if (linkSupplierSelect) {
       linkSupplierSelect.innerHTML =
@@ -121,16 +241,6 @@ async function loadDropdowns() {
         linkSupplierSelect.innerHTML += `<option value="${s.SupplierID}">${
           s.SupplierName
         } - ${s.City || "N/A"}</option>`;
-      });
-    }
-
-    // Adjustment form dropdown
-    const adjustProductSelect = document.getElementById("adjustProductId");
-    if (adjustProductSelect) {
-      adjustProductSelect.innerHTML =
-        '<option value="">Select Product *</option>';
-      products.forEach((p) => {
-        adjustProductSelect.innerHTML += `<option value="${p.ProductID}">${p.ProductName} (${p.SKU})</option>`;
       });
     }
   } catch (error) {
@@ -241,6 +351,8 @@ document.getElementById("orderForm").addEventListener("submit", async (e) => {
     const result = await response.json();
     alert("✅ " + result.message);
     e.target.reset();
+    document.getElementById("orderProductSearch").value = "";
+    document.getElementById("orderProductId").value = "";
   } catch (error) {
     alert("❌ Error: " + error.message);
   }
@@ -268,6 +380,8 @@ document
       const result = await response.json();
       alert("✅ " + result.message);
       e.target.reset();
+      document.getElementById("linkProductSearch").value = "";
+      document.getElementById("linkProductId").value = "";
     } catch (error) {
       alert("❌ Error: " + error.message);
     }
@@ -294,6 +408,8 @@ document
       const result = await response.json();
       alert("✅ " + result.message);
       e.target.reset();
+      document.getElementById("adjustProductSearch").value = "";
+      document.getElementById("adjustProductId").value = "";
     } catch (error) {
       alert("❌ Error: " + error.message);
     }
@@ -331,9 +447,26 @@ async function getByPriceRange() {
 }
 
 async function getExpiringProducts() {
-  const response = await fetch("/api/products/expiring");
+  const filterValue = document.getElementById("expiryFilter").value;
+  let url = "/api/products/expiring";
+  let title = "⏰ Expiring Products";
+  
+  if (filterValue === "custom") {
+    const customDate = document.getElementById("customExpiryDate").value;
+    if (!customDate) {
+      alert("Please select a date");
+      return;
+    }
+    url += `?date=${customDate}`;
+    title += ` by ${new Date(customDate).toLocaleDateString()}`;
+  } else {
+    url += `?days=${filterValue}`;
+    title += ` (Next ${filterValue} days)`;
+  }
+  
+  const response = await fetch(url);
   const data = await response.json();
-  displayProducts(data, "⏰ Expiring Within 30 Days");
+  displayProducts(data, title);
 }
 
 async function getAllOrders() {
@@ -394,6 +527,9 @@ async function compareProducts() {
 // Display functions
 function displayProducts(data, title) {
   const container = document.getElementById("resultsContainer");
+  currentDisplayData = { data, title };
+  currentDisplayType = 'products';
+  
   if (data.length === 0) {
     container.innerHTML =
       '<p class="text-gray-500 text-center py-8">No products found</p>';
@@ -401,60 +537,91 @@ function displayProducts(data, title) {
   }
 
   let html = `
-                <div class="mb-6">
-                    <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
-                    <p class="text-gray-500">${data.length} items found</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            `;
+    <div class="mb-6">
+      <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
+      <p class="text-gray-500">${data.length} items found</p>
+    </div>
+  `;
 
-  data.forEach((item) => {
-    const stockClass =
-      item.StockQuantity <= item.ReorderLevel
-        ? "bg-red-50 border-red-300"
-        : "bg-white";
+  if (currentViewMode === 'table') {
     html += `
-                    <div class="${stockClass} border-2 rounded-xl p-4 hover:shadow-lg transition">
-                        <div class="flex justify-between items-start mb-2">
-                            <h4 class="font-bold text-lg text-gray-800">${
-                              item.ProductName
-                            }</h4>
-                            <span class="text-2xl">${getCategoryIcon(
-                              item.Category
-                            )}</span>
-                        </div>
-                        <p class="text-sm text-gray-500 mb-3">${item.SKU}</p>
-                        <div class="space-y-2">
-                            <div class="flex justify-between">
-                                <span class="text-gray-600">Price:</span>
-                                <span class="font-bold text-green-600">${parseFloat(
-                                  item.Price
-                                ).toFixed(2)}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-gray-600">Stock:</span>
-                                <span class="font-bold ${
-                                  item.StockQuantity <= item.ReorderLevel
-                                    ? "text-red-600"
-                                    : "text-blue-600"
-                                }">${item.StockQuantity}</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">Expires:</span>
-                                <span class="text-gray-700">${
-                                  item.ExpiryDate
-                                    ? new Date(
-                                        item.ExpiryDate
-                                      ).toLocaleDateString()
-                                    : "N/A"
-                                }</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-  });
-
-  html += "</div>";
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
+              <th class="px-4 py-3 text-left font-semibold">Product</th>
+              <th class="px-4 py-3 text-left font-semibold">SKU</th>
+              <th class="px-4 py-3 text-left font-semibold">Category</th>
+              <th class="px-4 py-3 text-right font-semibold">Price</th>
+              <th class="px-4 py-3 text-right font-semibold">Stock</th>
+              <th class="px-4 py-3 text-right font-semibold">Reorder Level</th>
+              <th class="px-4 py-3 text-left font-semibold">Expiry Date</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    
+    data.forEach((item, index) => {
+      const stockClass = item.StockQuantity <= item.ReorderLevel ? "bg-red-50" : (index % 2 === 0 ? "bg-gray-50" : "bg-white");
+      html += `
+        <tr class="${stockClass} hover:bg-amber-50 transition">
+          <td class="px-4 py-3 font-semibold text-gray-800">${item.ProductName}</td>
+          <td class="px-4 py-3 text-gray-600 text-sm">${item.SKU}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center gap-1">
+              ${getCategoryIcon(item.Category)} ${item.Category}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right font-bold text-green-600">$${parseFloat(item.Price).toFixed(2)}</td>
+          <td class="px-4 py-3 text-right font-bold ${item.StockQuantity <= item.ReorderLevel ? "text-red-600" : "text-blue-600"}">${item.StockQuantity}</td>
+          <td class="px-4 py-3 text-right text-gray-600">${item.ReorderLevel}</td>
+          <td class="px-4 py-3 text-gray-700">${item.ExpiryDate ? new Date(item.ExpiryDate).toLocaleDateString() : "N/A"}</td>
+        </tr>
+      `;
+    });
+    
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    // Card view
+    html += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+    
+    data.forEach((item) => {
+      const stockClass =
+        item.StockQuantity <= item.ReorderLevel
+          ? "bg-red-50 border-red-300"
+          : "bg-white";
+      html += `
+        <div class="${stockClass} border-2 rounded-xl p-4 hover:shadow-lg transition">
+          <div class="flex justify-between items-start mb-2">
+            <h4 class="font-bold text-lg text-gray-800">${item.ProductName}</h4>
+            <span class="text-2xl">${getCategoryIcon(item.Category)}</span>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">${item.SKU}</p>
+          <div class="space-y-2">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Price:</span>
+              <span class="font-bold text-green-600">$${parseFloat(item.Price).toFixed(2)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Stock:</span>
+              <span class="font-bold ${item.StockQuantity <= item.ReorderLevel ? "text-red-600" : "text-blue-600"}">${item.StockQuantity}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-500">Expires:</span>
+              <span class="text-gray-700">${item.ExpiryDate ? new Date(item.ExpiryDate).toLocaleDateString() : "N/A"}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += "</div>";
+  }
+  
   container.innerHTML = html;
 }
 
@@ -714,6 +881,9 @@ function displayComparison(data) {
 
 function displayOrders(data, title) {
   const container = document.getElementById("resultsContainer");
+  currentDisplayData = { data, title };
+  currentDisplayType = 'orders';
+  
   if (data.length === 0) {
     container.innerHTML =
       '<p class="text-gray-500 text-center py-8">No orders found</p>';
@@ -721,51 +891,97 @@ function displayOrders(data, title) {
   }
 
   let html = `
-                <div class="mb-6">
-                    <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
-                    <p class="text-gray-500">${data.length} orders found</p>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Order ID</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Product</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Quantity</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Amount</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Customer</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold">Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-            `;
+    <div class="mb-6">
+      <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
+      <p class="text-gray-500">${data.length} orders found</p>
+    </div>
+  `;
 
-  data.forEach((item) => {
+  if (currentViewMode === 'table') {
     html += `
-                    <tr class="border-b hover:bg-gray-50">
-                        <td class="px-4 py-3">${item.OrderID}</td>
-                        <td class="px-4 py-3">
-                            <p class="font-semibold">${item.ProductName}</p>
-                            <p class="text-xs text-gray-500">${item.SKU}</p>
-                        </td>
-                        <td class="px-4 py-3">${item.Quantity}</td>
-                        <td class="px-4 py-3 font-bold text-green-600">${parseFloat(
-                          item.TotalAmount
-                        ).toFixed(2)}</td>
-                        <td class="px-4 py-3">${item.CustomerName || "N/A"}</td>
-                        <td class="px-4 py-3 text-sm">${new Date(
-                          item.OrderDate
-                        ).toLocaleDateString()}</td>
-                    </tr>
-                `;
-  });
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-gradient-to-r from-blue-500 to-purple-500 text-white">
+              <th class="px-4 py-3 text-left font-semibold">Order ID</th>
+              <th class="px-4 py-3 text-left font-semibold">Product</th>
+              <th class="px-4 py-3 text-left font-semibold">SKU</th>
+              <th class="px-4 py-3 text-right font-semibold">Quantity</th>
+              <th class="px-4 py-3 text-right font-semibold">Amount</th>
+              <th class="px-4 py-3 text-left font-semibold">Customer</th>
+              <th class="px-4 py-3 text-left font-semibold">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
 
-  html += "</tbody></table></div>";
+    data.forEach((item, index) => {
+      const rowClass = index % 2 === 0 ? "bg-gray-50" : "bg-white";
+      html += `
+        <tr class="${rowClass} hover:bg-blue-50 transition">
+          <td class="px-4 py-3 font-semibold text-gray-800">#${item.OrderID}</td>
+          <td class="px-4 py-3 font-semibold">${item.ProductName}</td>
+          <td class="px-4 py-3 text-sm text-gray-500">${item.SKU}</td>
+          <td class="px-4 py-3 text-right font-bold text-blue-600">${item.Quantity}</td>
+          <td class="px-4 py-3 text-right font-bold text-green-600">$${parseFloat(item.TotalAmount).toFixed(2)}</td>
+          <td class="px-4 py-3 text-gray-700">${item.CustomerName || "N/A"}</td>
+          <td class="px-4 py-3 text-sm text-gray-600">${new Date(item.OrderDate).toLocaleDateString()}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    // Card view
+    html += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+    
+    data.forEach((item) => {
+      html += `
+        <div class="bg-white border-2 rounded-xl p-5 hover:shadow-lg transition">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <h4 class="font-bold text-lg text-gray-800">${item.ProductName}</h4>
+              <p class="text-sm text-gray-500">${item.SKU}</p>
+            </div>
+            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">#${item.OrderID}</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Quantity:</span>
+              <span class="font-bold text-blue-600">${item.Quantity} units</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Amount:</span>
+              <span class="font-bold text-green-600">$${parseFloat(item.TotalAmount).toFixed(2)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Customer:</span>
+              <span class="text-gray-700">${item.CustomerName || "N/A"}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-500">Date:</span>
+              <span class="text-gray-700">${new Date(item.OrderDate).toLocaleDateString()}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += "</div>";
+  }
+
   container.innerHTML = html;
 }
 
 function displayAdjustments(data, title) {
   const container = document.getElementById("resultsContainer");
+  currentDisplayData = { data, title };
+  currentDisplayType = 'adjustments';
+  
   if (data.length === 0) {
     container.innerHTML =
       '<p class="text-gray-500 text-center py-8">No adjustments found</p>';
@@ -773,58 +989,96 @@ function displayAdjustments(data, title) {
   }
 
   let html = `
-                <div class="mb-6">
-                    <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
-                    <p class="text-gray-500">${data.length} adjustments found</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            `;
+    <div class="mb-6">
+      <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
+      <p class="text-gray-500">${data.length} adjustments found</p>
+    </div>
+  `;
 
-  data.forEach((item) => {
+  if (currentViewMode === 'table') {
     html += `
-                    <div class="bg-purple-50 border-2 border-purple-200 rounded-xl p-4">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <h4 class="font-bold text-lg text-gray-800">${
-                                  item.ProductName
-                                }</h4>
-                                <p class="text-sm text-gray-500">${item.SKU}</p>
-                            </div>
-                            <span class="px-3 py-1 rounded-full text-sm font-semibold ${getAdjustmentColor(
-                              item.AdjustmentType
-                            )}">${item.AdjustmentType}</span>
-                        </div>
-                        <div class="mt-3 space-y-2">
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-600">Quantity:</span>
-                                <span class="font-bold">${item.Quantity}</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-600">By:</span>
-                                <span>${item.AdjustedBy}</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-600">Date:</span>
-                                <span>${new Date(
-                                  item.AdjustmentDate
-                                ).toLocaleDateString()}</span>
-                            </div>
-                            ${
-                              item.Reason
-                                ? `<p class="text-sm text-gray-600 mt-2 italic">"${item.Reason}"</p>`
-                                : ""
-                            }
-                        </div>
-                    </div>
-                `;
-  });
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
+              <th class="px-4 py-3 text-left font-semibold">Product</th>
+              <th class="px-4 py-3 text-left font-semibold">SKU</th>
+              <th class="px-4 py-3 text-left font-semibold">Type</th>
+              <th class="px-4 py-3 text-right font-semibold">Quantity</th>
+              <th class="px-4 py-3 text-left font-semibold">Adjusted By</th>
+              <th class="px-4 py-3 text-left font-semibold">Reason</th>
+              <th class="px-4 py-3 text-left font-semibold">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
 
-  html += "</div>";
+    data.forEach((item, index) => {
+      const rowClass = index % 2 === 0 ? "bg-gray-50" : "bg-white";
+      html += `
+        <tr class="${rowClass} hover:bg-purple-50 transition">
+          <td class="px-4 py-3 font-semibold text-gray-800">${item.ProductName}</td>
+          <td class="px-4 py-3 text-sm text-gray-500">${item.SKU}</td>
+          <td class="px-4 py-3">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold ${getAdjustmentColor(item.AdjustmentType)}">${item.AdjustmentType}</span>
+          </td>
+          <td class="px-4 py-3 text-right font-bold text-purple-600">${item.Quantity}</td>
+          <td class="px-4 py-3 text-gray-700">${item.AdjustedBy}</td>
+          <td class="px-4 py-3 text-sm text-gray-600">${item.Reason || "N/A"}</td>
+          <td class="px-4 py-3 text-sm text-gray-600">${new Date(item.AdjustmentDate).toLocaleDateString()}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    // Card view
+    html += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+    
+    data.forEach((item) => {
+      html += `
+        <div class="bg-purple-50 border-2 border-purple-200 rounded-xl p-4 hover:shadow-lg transition">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h4 class="font-bold text-lg text-gray-800">${item.ProductName}</h4>
+              <p class="text-sm text-gray-500">${item.SKU}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-sm font-semibold ${getAdjustmentColor(item.AdjustmentType)}">${item.AdjustmentType}</span>
+          </div>
+          <div class="mt-3 space-y-2">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Quantity:</span>
+              <span class="font-bold">${item.Quantity}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">By:</span>
+              <span>${item.AdjustedBy}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Date:</span>
+              <span>${new Date(item.AdjustmentDate).toLocaleDateString()}</span>
+            </div>
+            ${item.Reason ? `<p class="text-sm text-gray-600 mt-2 italic">"${item.Reason}"</p>` : ""}
+          </div>
+        </div>
+      `;
+    });
+
+    html += "</div>";
+  }
+
   container.innerHTML = html;
 }
 
 function displaySuppliers(data, title) {
   const container = document.getElementById("resultsContainer");
+  currentDisplayData = { data, title };
+  currentDisplayType = 'suppliers';
+  
   if (data.length === 0) {
     container.innerHTML =
       '<p class="text-gray-500 text-center py-8">No suppliers found</p>';
@@ -832,43 +1086,85 @@ function displaySuppliers(data, title) {
   }
 
   let html = `
-                <div class="mb-6">
-                    <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
-                    <p class="text-gray-500">${data.length} suppliers found</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            `;
+    <div class="mb-6">
+      <h3 class="text-2xl font-bold text-gray-800">${title}</h3>
+      <p class="text-gray-500">${data.length} suppliers found</p>
+    </div>
+  `;
 
-  data.forEach((item) => {
+  if (currentViewMode === 'table') {
     html += `
-                    <div class="bg-white border-2 rounded-xl p-5 hover:shadow-lg transition">
-                        <div class="flex items-start gap-3 mb-3">
-                            <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center text-2xl">🏢</div>
-                            <div>
-                                <h4 class="font-bold text-lg text-gray-800">${
-                                  item.SupplierName
-                                }</h4>
-                                <p class="text-sm text-gray-500">${
-                                  item.City || "N/A"
-                                }</p>
-                            </div>
-                        </div>
-                        <div class="space-y-2 text-sm">
-                            <p class="text-gray-600">👤 ${
-                              item.ContactPerson || "N/A"
-                            }</p>
-                            <p class="text-gray-600">📞 ${
-                              item.Phone || "N/A"
-                            }</p>
-                            <p class="text-gray-600">📧 ${
-                              item.Email || "N/A"
-                            }</p>
-                        </div>
-                    </div>
-                `;
-  });
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-gradient-to-r from-teal-500 to-green-500 text-white">
+              <th class="px-4 py-3 text-left font-semibold">Supplier</th>
+              <th class="px-4 py-3 text-left font-semibold">Contact Person</th>
+              <th class="px-4 py-3 text-left font-semibold">Phone</th>
+              <th class="px-4 py-3 text-left font-semibold">Email</th>
+              <th class="px-4 py-3 text-left font-semibold">City</th>
+              <th class="px-4 py-3 text-left font-semibold">Products Supplied</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
 
-  html += "</div>";
+    data.forEach((item, index) => {
+      const rowClass = index % 2 === 0 ? "bg-gray-50" : "bg-white";
+      html += `
+        <tr class="${rowClass} hover:bg-teal-50 transition">
+          <td class="px-4 py-3 font-semibold text-gray-800">${item.SupplierName}</td>
+          <td class="px-4 py-3 text-gray-700">${item.ContactPerson || "N/A"}</td>
+          <td class="px-4 py-3 text-gray-600">${item.Phone || "N/A"}</td>
+          <td class="px-4 py-3 text-sm text-gray-600">${item.Email || "N/A"}</td>
+          <td class="px-4 py-3 text-gray-700">${item.City || "N/A"}</td>
+          <td class="px-4 py-3">
+            ${item.ProductsSupplied 
+              ? `<span class="text-sm text-gray-700">${item.ProductsSupplied}</span>
+                 <span class="ml-2 bg-teal-100 text-teal-800 px-2 py-1 rounded-full text-xs font-semibold">${item.ProductCount} products</span>`
+              : '<span class="text-gray-400 text-sm">No products linked</span>'}
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    // Card view
+    html += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+    
+    data.forEach((item) => {
+      html += `
+        <div class="bg-white border-2 rounded-xl p-5 hover:shadow-lg transition">
+          <div class="flex items-start gap-3 mb-3">
+            <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center text-2xl">🏢</div>
+            <div class="flex-1">
+              <h4 class="font-bold text-lg text-gray-800">${item.SupplierName}</h4>
+              <p class="text-sm text-gray-500">${item.City || "N/A"}</p>
+            </div>
+          </div>
+          <div class="space-y-2 text-sm mb-3">
+            <p class="text-gray-600">� ${item.ContactPerson || "N/A"}</p>
+            <p class="text-gray-600">📞 ${item.Phone || "N/A"}</p>
+            <p class="text-gray-600">📧 ${item.Email || "N/A"}</p>
+          </div>
+          ${item.ProductsSupplied 
+            ? `<div class="mt-3 pt-3 border-t-2 border-gray-100">
+                <p class="text-xs font-semibold text-gray-500 mb-2">📦 Products Supplied (${item.ProductCount}):</p>
+                <p class="text-sm text-gray-700 bg-teal-50 rounded-lg p-2">${item.ProductsSupplied}</p>
+               </div>`
+            : '<div class="mt-3 pt-3 border-t-2 border-gray-100"><p class="text-xs text-gray-400 italic">No products linked yet</p></div>'}
+        </div>
+      `;
+    });
+
+    html += "</div>";
+  }
+
   container.innerHTML = html;
 }
 
@@ -896,4 +1192,38 @@ function getAdjustmentColor(type) {
 
 function printReport() {
   window.print();
+}
+
+// Toggle between card and table view
+function toggleView() {
+  currentViewMode = currentViewMode === 'card' ? 'table' : 'card';
+  const btn = document.getElementById('toggleViewBtn');
+  
+  if (currentViewMode === 'table') {
+    btn.innerHTML = '🎴 Card View';
+    btn.classList.remove('bg-indigo-100', 'text-indigo-700');
+    btn.classList.add('bg-amber-100', 'text-amber-700');
+  } else {
+    btn.innerHTML = '📋 Table View';
+    btn.classList.remove('bg-amber-100', 'text-amber-700');
+    btn.classList.add('bg-indigo-100', 'text-indigo-700');
+  }
+  
+  // Re-render current data with new view mode
+  if (currentDisplayData && currentDisplayType) {
+    switch(currentDisplayType) {
+      case 'products':
+        displayProducts(currentDisplayData.data, currentDisplayData.title);
+        break;
+      case 'orders':
+        displayOrders(currentDisplayData.data, currentDisplayData.title);
+        break;
+      case 'adjustments':
+        displayAdjustments(currentDisplayData.data, currentDisplayData.title);
+        break;
+      case 'suppliers':
+        displaySuppliers(currentDisplayData.data, currentDisplayData.title);
+        break;
+    }
+  }
 }
